@@ -1,0 +1,388 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == 'diyabajpai98@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwnerResource() {
+      return isSignedIn() && (existing().ownerUid == request.auth.uid || isBootstrappedAdmin());
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'department', 'assignedZone', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'department', 'assignedZone', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in ['viewer', 'health_officer', 'administrator']
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 100
+        && data.assignedZone is string && data.assignedZone.size() >= 1 && data.assignedZone.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNeighbourhood(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'name', 'wardCode', 'zone', 'city',
+          'lat', 'lng', 'populationEstimate', 'baselineDailyReports',
+          'seasonalStdDev', 'opdTrendMultiplier', 'facilityAlertsCount',
+          'dataCompleteness', 'isSimulated', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'name', 'wardCode', 'zone', 'city',
+          'lat', 'lng', 'populationEstimate', 'baselineDailyReports',
+          'seasonalStdDev', 'opdTrendMultiplier', 'facilityAlertsCount',
+          'dataCompleteness', 'isSimulated', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.wardCode is string && data.wardCode.size() >= 1 && data.wardCode.size() <= 32
+        && data.zone is string && data.zone.size() >= 1 && data.zone.size() <= 64
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.populationEstimate is int && data.populationEstimate >= 100 && data.populationEstimate <= 10000000
+        && data.baselineDailyReports is number && data.baselineDailyReports >= 0 && data.baselineDailyReports <= 10000
+        && data.seasonalStdDev is number && data.seasonalStdDev >= 0.05 && data.seasonalStdDev <= 1000
+        && data.opdTrendMultiplier is number && data.opdTrendMultiplier >= 0.1 && data.opdTrendMultiplier <= 20
+        && data.facilityAlertsCount is int && data.facilityAlertsCount >= 0 && data.facilityAlertsCount <= 500
+        && data.dataCompleteness is number && data.dataCompleteness >= 0 && data.dataCompleteness <= 100
+        && data.isSimulated is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityReport(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'neighbourhoodId', 'neighbourhoodName', 'approxLocation',
+          'lat', 'lng', 'symptomCategory', 'peopleAffected', 'onsetDate',
+          'environmentalObservation', 'description', 'submittedAt', 'isSimulated',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'neighbourhoodId', 'neighbourhoodName', 'approxLocation',
+          'lat', 'lng', 'symptomCategory', 'peopleAffected', 'onsetDate',
+          'environmentalObservation', 'description', 'submittedAt', 'isSimulated',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && isValidId(data.neighbourhoodId)
+        && data.neighbourhoodName is string && data.neighbourhoodName.size() >= 1 && data.neighbourhoodName.size() <= 120
+        && data.approxLocation is string && data.approxLocation.size() >= 1 && data.approxLocation.size() <= 160
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.symptomCategory in ['Fever', 'Diarrhoea', 'Vomiting', 'Respiratory', 'Rash / Vector-related', 'Other Cluster']
+        && data.peopleAffected is int && data.peopleAffected >= 1 && data.peopleAffected <= 500
+        && data.onsetDate is string && data.onsetDate.size() >= 8 && data.onsetDate.size() <= 32
+        && data.environmentalObservation is string && data.environmentalObservation.size() <= 120
+        && data.description is string && data.description.size() <= 500
+        && data.submittedAt is string && data.submittedAt.size() >= 8 && data.submittedAt.size() <= 48
+        && data.isSimulated is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEnvironmentalObservation(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'neighbourhoodId', 'neighbourhoodName', 'type',
+          'severity', 'rainfallMm24h', 'temperatureC', 'lat', 'lng',
+          'notes', 'observedAt', 'isSimulated', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'neighbourhoodId', 'neighbourhoodName', 'type',
+          'severity', 'rainfallMm24h', 'temperatureC', 'lat', 'lng',
+          'notes', 'observedAt', 'isSimulated', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && isValidId(data.neighbourhoodId)
+        && data.neighbourhoodName is string && data.neighbourhoodName.size() >= 1 && data.neighbourhoodName.size() <= 120
+        && data.type in ['Waterlogging', 'Water Supply Disruption', 'Drainage Overflow', 'Standing Water', 'Heat Stress']
+        && data.severity in ['Low', 'Moderate', 'High']
+        && data.rainfallMm24h is number && data.rainfallMm24h >= 0 && data.rainfallMm24h <= 1000
+        && data.temperatureC is number && data.temperatureC >= -20 && data.temperatureC <= 65
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.notes is string && data.notes.size() <= 400
+        && data.observedAt is string && data.observedAt.size() >= 8 && data.observedAt.size() <= 48
+        && data.isSimulated is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHealthAlert(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'alertCode', 'neighbourhoodId', 'neighbourhoodName',
+          'alertDate', 'riskScore', 'classification', 'status', 'triggeringSignals',
+          'assignedOfficer', 'investigationNotes', 'outcomeSummary', 'isSimulated',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'alertCode', 'neighbourhoodId', 'neighbourhoodName',
+          'alertDate', 'riskScore', 'classification', 'status', 'triggeringSignals',
+          'assignedOfficer', 'investigationNotes', 'outcomeSummary', 'isSimulated',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && data.alertCode is string && data.alertCode.size() >= 3 && data.alertCode.size() <= 32
+        && isValidId(data.neighbourhoodId)
+        && data.neighbourhoodName is string && data.neighbourhoodName.size() >= 1 && data.neighbourhoodName.size() <= 120
+        && data.alertDate is string && data.alertDate.size() >= 8 && data.alertDate.size() <= 48
+        && data.riskScore is number && data.riskScore >= 0 && data.riskScore <= 100
+        && data.classification in ['Normal', 'Watch', 'Elevated', 'High priority']
+        && data.status in ['New', 'Under Review', 'Investigation Started', 'Verified', 'Dismissed', 'Resolved']
+        && data.triggeringSignals is list && data.triggeringSignals.size() <= 12
+        && (data.triggeringSignals.size() == 0 || data.triggeringSignals[0] is string)
+        && data.assignedOfficer is string && data.assignedOfficer.size() <= 120
+        && data.investigationNotes is list && data.investigationNotes.size() <= 50
+        && (data.investigationNotes.size() == 0 || data.investigationNotes[0] is map)
+        && data.outcomeSummary is string && data.outcomeSummary.size() <= 600
+        && data.isSimulated is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPreventionAction(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'neighbourhoodId', 'neighbourhoodName',
+          'title', 'rationale', 'priority', 'status', 'isSimulated',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'neighbourhoodId', 'neighbourhoodName',
+          'title', 'rationale', 'priority', 'status', 'isSimulated',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && isValidId(data.neighbourhoodId)
+        && data.neighbourhoodName is string && data.neighbourhoodName.size() >= 1 && data.neighbourhoodName.size() <= 120
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
+        && data.rationale is string && data.rationale.size() >= 3 && data.rationale.size() <= 400
+        && data.priority in ['Routine', 'Elevated', 'Urgent']
+        && data.status in ['Suggested', 'Dispatched', 'Completed']
+        && data.isSimulated is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Match Rules
+    // -------------------------------------------------------------------------
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create, update, delete: if isBootstrappedAdmin() && isValidId(userId);
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().role in ['viewer', 'health_officer']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (request.auth.uid == userId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'department', 'assignedZone', 'updatedAt'])
+            && incoming().role == existing().role)
+          ||
+          (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'department', 'assignedZone', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /private/{docId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(docId) && (request.auth.uid == userId || isAdmin());
+        allow list: if false;
+        allow create: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(docId)
+          && request.auth.uid == userId
+          && isValidUserPrivateInfo(incoming())
+          && incoming().uid == request.auth.uid
+          && incoming().updatedAt == request.time;
+        allow update: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(docId)
+          && request.auth.uid == userId
+          && isValidUserPrivateInfo(incoming())
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if false;
+      }
+    }
+
+    match /neighbourhoods/{neighbourhoodId} {
+      allow get: if isSignedIn() && isValidId(neighbourhoodId) && isOwnerResource();
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isSignedIn()
+        && isValidId(neighbourhoodId)
+        && isValidNeighbourhood(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().id == neighbourhoodId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(neighbourhoodId)
+        && isOwnerResource()
+        && isValidNeighbourhood(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'baselineDailyReports', 'opdTrendMultiplier', 'facilityAlertsCount', 'dataCompleteness', 'updatedAt'
+        ]);
+      allow delete: if isOwnerResource() && isValidId(neighbourhoodId);
+    }
+
+    match /community_reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && isOwnerResource();
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isSignedIn()
+        && isValidId(reportId)
+        && isValidCommunityReport(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().id == reportId
+        && exists(/databases/$(database)/documents/neighbourhoods/$(incoming().neighbourhoodId))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if false;
+      allow delete: if isOwnerResource() && isValidId(reportId);
+    }
+
+    match /environmental_observations/{observationId} {
+      allow get: if isSignedIn() && isValidId(observationId) && isOwnerResource();
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isSignedIn()
+        && isValidId(observationId)
+        && isValidEnvironmentalObservation(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().id == observationId
+        && exists(/databases/$(database)/documents/neighbourhoods/$(incoming().neighbourhoodId))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if false;
+      allow delete: if isOwnerResource() && isValidId(observationId);
+    }
+
+    match /alerts/{alertId} {
+      allow get: if isSignedIn() && isValidId(alertId) && isOwnerResource();
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isSignedIn()
+        && isValidId(alertId)
+        && isValidHealthAlert(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().id == alertId
+        && exists(/databases/$(database)/documents/neighbourhoods/$(incoming().neighbourhoodId))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(alertId)
+        && isOwnerResource()
+        && isValidHealthAlert(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().id == existing().id
+        && incoming().neighbourhoodId == existing().neighbourhoodId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || !(existing().status in ['Resolved', 'Dismissed']))
+        && (
+          isAdmin()
+          || (
+            // Action: Recalculate risk metrics
+            incoming().diff(existing()).affectedKeys().hasOnly(['riskScore', 'classification', 'triggeringSignals', 'updatedAt'])
+          )
+          || (
+            // Action: Assign investigation officer
+            incoming().diff(existing()).affectedKeys().hasOnly(['assignedOfficer', 'status', 'updatedAt'])
+          )
+          || (
+            // Action: Update status, notes, or outcome
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'assignedOfficer', 'investigationNotes', 'outcomeSummary', 'updatedAt'])
+          )
+        );
+      allow delete: if isOwnerResource() && isValidId(alertId);
+    }
+
+    match /prevention_actions/{actionId} {
+      allow get: if isSignedIn() && isValidId(actionId) && isOwnerResource();
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isSignedIn()
+        && isValidId(actionId)
+        && isValidPreventionAction(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().id == actionId
+        && exists(/databases/$(database)/documents/neighbourhoods/$(incoming().neighbourhoodId))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(actionId)
+        && isOwnerResource()
+        && isValidPreventionAction(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isOwnerResource() && isValidId(actionId);
+    }
+  }
+}

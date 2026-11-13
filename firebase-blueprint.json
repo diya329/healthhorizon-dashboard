@@ -1,0 +1,539 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated public health officer or administrator profile without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["viewer", "health_officer", "administrator"]
+        },
+        "department": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "assignedZone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "department", "assignedZone", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII contact details for authenticated users.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "Neighbourhood": {
+      "title": "Neighbourhood",
+      "description": "Monitored municipal ward or neighbourhood with baseline and healthcare facility trend metrics.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "wardCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "zone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "populationEstimate": {
+          "type": "integer"
+        },
+        "baselineDailyReports": {
+          "type": "number"
+        },
+        "seasonalStdDev": {
+          "type": "number"
+        },
+        "opdTrendMultiplier": {
+          "type": "number"
+        },
+        "facilityAlertsCount": {
+          "type": "integer"
+        },
+        "dataCompleteness": {
+          "type": "number"
+        },
+        "isSimulated": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "name",
+        "wardCode",
+        "zone",
+        "city",
+        "lat",
+        "lng",
+        "populationEstimate",
+        "baselineDailyReports",
+        "seasonalStdDev",
+        "opdTrendMultiplier",
+        "facilityAlertsCount",
+        "dataCompleteness",
+        "isSimulated",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityReport": {
+      "title": "CommunityReport",
+      "description": "Anonymized community-reported symptom event without personally identifiable information.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "neighbourhoodId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "neighbourhoodName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "approxLocation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "symptomCategory": {
+          "type": "string",
+          "enum": ["Fever", "Diarrhoea", "Vomiting", "Respiratory", "Rash / Vector-related", "Other Cluster"]
+        },
+        "peopleAffected": {
+          "type": "integer"
+        },
+        "onsetDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32
+        },
+        "environmentalObservation": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "submittedAt": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 48
+        },
+        "isSimulated": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "neighbourhoodId",
+        "neighbourhoodName",
+        "approxLocation",
+        "lat",
+        "lng",
+        "symptomCategory",
+        "peopleAffected",
+        "onsetDate",
+        "environmentalObservation",
+        "description",
+        "submittedAt",
+        "isSimulated",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EnvironmentalObservation": {
+      "title": "EnvironmentalObservation",
+      "description": "Neighbourhood environmental hazard observation such as waterlogging or water supply disruption.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "neighbourhoodId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "neighbourhoodName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "type": {
+          "type": "string",
+          "enum": ["Waterlogging", "Water Supply Disruption", "Drainage Overflow", "Standing Water", "Heat Stress"]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["Low", "Moderate", "High"]
+        },
+        "rainfallMm24h": {
+          "type": "number"
+        },
+        "temperatureC": {
+          "type": "number"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "observedAt": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 48
+        },
+        "isSimulated": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "neighbourhoodId",
+        "neighbourhoodName",
+        "type",
+        "severity",
+        "rainfallMm24h",
+        "temperatureC",
+        "lat",
+        "lng",
+        "notes",
+        "observedAt",
+        "isSimulated",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HealthAlert": {
+      "title": "HealthAlert",
+      "description": "Potential anomaly alert generated by the rule-based risk engine requiring public-health verification.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "alertCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32
+        },
+        "neighbourhoodId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "neighbourhoodName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "alertDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 48
+        },
+        "riskScore": {
+          "type": "number"
+        },
+        "classification": {
+          "type": "string",
+          "enum": ["Normal", "Watch", "Elevated", "High priority"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["New", "Under Review", "Investigation Started", "Verified", "Dismissed", "Resolved"]
+        },
+        "triggeringSignals": {
+          "type": "array"
+        },
+        "assignedOfficer": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "investigationNotes": {
+          "type": "array"
+        },
+        "outcomeSummary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "isSimulated": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "alertCode",
+        "neighbourhoodId",
+        "neighbourhoodName",
+        "alertDate",
+        "riskScore",
+        "classification",
+        "status",
+        "triggeringSignals",
+        "assignedOfficer",
+        "investigationNotes",
+        "outcomeSummary",
+        "isSimulated",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PreventionAction": {
+      "title": "PreventionAction",
+      "description": "Contextual public-health verification or mitigation recommendation generated for a potential anomaly.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "neighbourhoodId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "neighbourhoodName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["Routine", "Elevated", "Urgent"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Suggested", "Dispatched", "Completed"]
+        },
+        "isSimulated": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "neighbourhoodId",
+        "neighbourhoodName",
+        "title",
+        "rationale",
+        "priority",
+        "status",
+        "isSimulated",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated officer and admin profile metadata without PII."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated user PII contact info."
+    },
+    "/neighbourhoods/{neighbourhoodId}": {
+      "schema": { "$ref": "#/entities/Neighbourhood" },
+      "description": "Monitored neighbourhood wards with geographical coordinates and historical baselines."
+    },
+    "/community_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/CommunityReport" },
+      "description": "Anonymized community symptom reports."
+    },
+    "/environmental_observations/{observationId}": {
+      "schema": { "$ref": "#/entities/EnvironmentalObservation" },
+      "description": "Neighbourhood environmental risk observations."
+    },
+    "/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/HealthAlert" },
+      "description": "Generated potential anomaly alerts and investigation tracking records."
+    },
+    "/prevention_actions/{actionId}": {
+      "schema": { "$ref": "#/entities/PreventionAction" },
+      "description": "Contextual prevention and verification actions."
+    }
+  }
+}

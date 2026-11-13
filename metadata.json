@@ -1,0 +1,8 @@
+{
+  "name": "HealthHorizon",
+  "description": "The Neighbourhood Health Early-Warning Network — a public-health intelligence platform combining community symptom reports, environmental monitoring, historical baselines, and healthcare signals.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
